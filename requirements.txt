@@ -1,0 +1,12 @@
+# Orchestration & Framework
+llama-index-core
+llama-index-llms-gemini
+llama-index-embeddings-gemini
+
+# Vector Storage
+chromadb
+
+# Utilities
+python-dotenv
+pypdf
+jupyter
