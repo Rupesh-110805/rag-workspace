@@ -1,32 +1,40 @@
-RAG Workspace — Quickstart
+# RAG Workspace
 
-This workspace is a lightweight scaffold to learn Retrieval-Augmented Generation (RAG).
+This project answers questions about documents in `data/source_docs` using a local
+ChromaDB vector store and Google's current GenAI SDK. The RAG stages are explicit
+so you can inspect chunking, retrieval, context construction, and prompting.
 
-What’s included
-- `requirements.txt`: pip packages to install (latest releases).
-- `environment.yml`: conda-friendly environment spec.
-- `.env.example`: safe API key placeholders.
-- `src/example_rag.py`: minimal starter showing how to wire a vectorstore + LLM.
+## Architecture
 
-Quick start (recommended)
-1. Create and activate a virtual environment (Windows PowerShell):
+1. `src/ingest.py` reads source files, including EPUB, and splits them into
+   stable, source-based chunks.
+2. `src/pipeline.py` embeds and upserts each chunk into the persistent ChromaDB
+   collection in `chroma_db`.
+3. The pipeline embeds the question, asks ChromaDB for the three closest chunks,
+   prints them, joins their text into a custom prompt, and sends that prompt to
+   Gemini's `gemini-embedding-2` and `gemini-2.5-flash` models.
+4. `main.py` runs the pipeline.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -U pip
-pip install -r requirements.txt
-```
+## Quick start
 
-2. Copy `.env.example` to `.env` and fill in API keys.
-3. Run the example:
+1. Create your local configuration:
 
 ```powershell
-python src/example_rag.py
+Copy-Item .env.example .env
 ```
 
-Notes
-- Packages are listed without pinned versions to fetch the latest stable releases. To pin after installing, run `pip freeze > requirements.txt`.
-- If you prefer conda, use `environment.yml` to create an env: `conda env create -f environment.yml`.
+2. Set `GEMINI_API_KEY` in `.env` before running the complete RAG pipeline.
+   Chunk extraction and local ChromaDB setup work without it; Gemini is required
+   when embedding documents, embedding the question, or generating the answer.
+3. Sync the locked dependencies and run the RAG pipeline:
 
-If you want, I can now create the venv, install packages, and pin exact versions.
+```powershell
+uv sync
+uv run python main.py
+```
+
+The default question asks for an explanation of *Alice in the Borderland* based
+only on the EPUB stored in `data/source_docs`.
+
+Repeated runs use stable chunk IDs and Chroma upserts, so document ingestion does
+not create duplicate-key errors.
